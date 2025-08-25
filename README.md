@@ -1,158 +1,211 @@
-copyright @ DEPA MSU 2023 | Public
+# Joget Project
 
-# YoloV8-Silva || [YouTube](https://www.youtube.com/watch?v=hg4oVgNq7Do)
+A comprehensive business application built on the Joget low-code platform for workflow automation and digital transformation.
 
-The most recent and cutting-edge `YOLO` model, `YoloV8`, can be utilized for applications including object identification, image categorization, and instance segmentation. `Ultralytics`, who also produced the influential `YOLOv5` model that defined the industry, developed `YOLOv8`. Compared to `YOLOv5`, `YOLOv8` has a number of architectural updates and enhancements.
+## About This Project
 
-![YoloV8 Basic Output](inference/banner.png)
+This project leverages Joget's open source low-code application platform for business automation and workflow software. Joget Workflow enables building full-fledged enterprise web apps like CRM, HR, Healthcare systems with responsive design that works across desktop and mobile devices.
 
-## Silva-Flow
+## Features
 
-We are simply using `YOLO` models in a python environment with opencv on `Windows`, `Mac` or `Linux` system. It can be imported from the ultralytics module
+- 🚀 **Low-Code Development**: Built using Joget's visual drag-and-drop tools
+- 📱 **Mobile Responsive**: Works seamlessly on desktop and mobile devices
+- 🔄 **Workflow Automation**: Streamlined business processes and approvals
+- 📊 **Data Management**: Comprehensive data records management
+- 🎨 **Modern UI**: Material design-inspired user interface
+- ⚡ **Performance Optimized**: Enhanced app maintainability and performance
 
-Two example codes were defined for the module
-`yolov8_basics.py` and `yolov8_n_opencv.py`
+## Prerequisites
 
+Before running this project, ensure you have:
 
+- Java 8 or higher installed
+- Apache Tomcat 8.5+ or 9.x
+- MySQL 5.7+ or PostgreSQL 9.6+
+- Joget DX 8 platform (Community/Professional/Enterprise Edition)
 
-> **Note**
->
-> Install requirements.txt file in a Python>=3.7.0 environment, including PyTorch>=1.7
+## Installation & Setup
 
-## Installation
+### 1. Clone the Repository
 
 ```bash
-pip install -r requirements.txt
+git clone git@github.com:rv1304/Joget-project.git
+cd Joget-project
 ```
 
-> **Note**
->
-> Link to official  [`YoloV8 GitHub page`](https://github.com/ultralytics/ultralytics). 
+### 2. Joget Platform Setup
 
+If you haven't installed Joget yet:
 
-## Using `yolov8_basics.py`
+```bash
+# Download Joget from official website
+# https://www.joget.org/download/
 
-```python
-python yolov8_basics.py
+# Extract and start Joget
+./joget-start.sh  # Linux/Mac
+# or
+joget-start.bat   # Windows
 ```
 
-![YoloV8 Basic Output](inference/out.JPG)
+### 3. Database Configuration
 
+1. Create a new database for your application
+2. Configure database connection in Joget Admin Console
+3. Run database setup scripts if included
 
+### 4. Deploy the Application
 
-## Using `yolov8_n_opencv.py`
+**Option A: Using Joget App Center**
+1. Access Joget App Center at `http://localhost:8080/jw`
+2. Import the application package (`.jwa` file)
+3. Deploy and publish the application
 
-`Use YoloV8 is an OpenCV way`. Have control over detection on each frame and choose what happens per detection.
+**Option B: Manual Deployment**
+1. Copy application files to Joget's webapps directory
+2. Restart Joget server
+3. Access the application through Joget console
 
-```python
-python yolov8_n_opencv.py
-```
-
-## Code | `yolov8_n_opencv.py` |
-
-
-```python
-
-import numpy as np
-import cv2
-from ultralytics import YOLO
-import random
-
-# opening the file in read mode
-my_file = open("utils/coco.txt", "r")
-# reading the file
-data = my_file.read()
-# replacing end splitting the text | when newline ('\n') is seen.
-class_list = data.split("\n")
-my_file.close()
-
-# print(class_list)
-
-# Generate random colors for class list
-detection_colors = []
-for i in range(len(class_list)):
-    r = random.randint(0,255)
-    g = random.randint(0,255)
-    b = random.randint(0,255)
-    detection_colors.append((b,g,r))
-
-# load a pretrained YOLOv8n model
-model = YOLO("weights/yolov8n.pt", "v8") 
-
-# Vals to resize video frames | small frame optimise the run 
-frame_wid = 640
-frame_hyt = 480
-
-# cap = cv2.VideoCapture(1)
-cap = cv2.VideoCapture("inference/videos/afriq0.MP4")
-
-if not cap.isOpened():
-    print("Cannot open camera")
-    exit()
-
-while True:
-    # Capture frame-by-frame
-    ret, frame = cap.read()
-    # if frame is read correctly ret is True
-
-    if not ret:
-        print("Can't receive frame (stream end?). Exiting ...")
-        break
-
-    #  resize the frame | small frame optimise the run 
-    # frame = cv2.resize(frame, (frame_wid, frame_hyt))
-
-    # Predict on image
-    detect_params = model.predict(source=[frame], conf=0.45, save=False)
-
-    # Convert tensor array to numpy
-    DP = detect_params[0].numpy()
-    print(DP)
-
-    if len(DP) != 0:
-        for i in range(len(detect_params[0])):
-            print(i)
-
-            boxes = detect_params[0].boxes
-            box = boxes[i]  # returns one box
-            clsID = box.cls.numpy()[0]
-            conf = box.conf.numpy()[0]
-            bb = box.xyxy.numpy()[0]
-
-            cv2.rectangle(
-                frame,
-                (int(bb[0]), int(bb[1])),
-                (int(bb[2]), int(bb[3])),
-                detection_colors[int(clsID)],
-                3,
-            )
-
-            # Display class name and confidence
-            font = cv2.FONT_HERSHEY_COMPLEX
-            cv2.putText(
-                frame,
-                class_list[int(clsID)]
-                + " "
-                + str(round(conf, 3))
-                + "%",
-                (int(bb[0]), int(bb[1]) - 10),
-                font,
-                1,
-                (255, 255, 255),
-                2,
-            )
-
-    # Display the resulting frame
-    cv2.imshow('ObjectDetection', frame)
-
-    # Terminate run when "Q" pressed
-    if cv2.waitKey(1) == ord('q'):
-        break
-
-# When everything done, release the capture
-cap.release()
-cv2.destroyAllWindows()
+## Project Structure
 
 ```
+Joget-project/
+├── apps/                   # Application packages (.jwa files)
+├── plugins/               # Custom plugins
+├── forms/                 # Form definitions
+├── lists/                 # Data list configurations
+├── processes/             # Workflow process definitions
+├── userviews/             # UI view configurations
+├── docs/                  # Documentation
+└── README.md              # This file
+```
 
-# Joget-project
+## Usage
+
+### Accessing the Application
+
+1. Start your Joget server
+2. Navigate to `http://localhost:8080/jw`
+3. Login with your credentials
+4. Access your deployed application from the App Center
+
+### Key Functionalities
+
+- **Workflow Management**: Submit and track workflow processes
+- **Data Entry**: Use forms for data collection and management
+- **Reporting**: Generate reports and analytics
+- **User Management**: Role-based access control
+
+## Configuration
+
+### Environment Settings
+
+Configure the following in your Joget installation:
+
+```properties
+# Database settings
+database.url=jdbc:mysql://localhost:3306/your_database
+database.username=your_username
+database.password=your_password
+
+# Application settings
+app.name=Your App Name
+app.version=1.0
+```
+
+### Custom Plugins
+
+If your project includes custom plugins:
+
+1. Place `.jar` files in the `plugins/` directory
+2. Restart Joget server
+3. Activate plugins through Admin Console
+
+## Development
+
+### Building Custom Forms
+
+1. Use Joget's Form Builder for creating forms
+2. Configure field validations and properties
+3. Test forms in the preview mode
+
+### Workflow Design
+
+1. Access Process Builder in Joget
+2. Design workflow using BPMN 2.0 standard
+3. Map forms and participants to process activities
+
+### UI Customization
+
+1. Use Userview Builder for creating user interfaces
+2. Apply custom CSS for styling
+3. Configure menu structures and permissions
+
+## Testing
+
+### Unit Testing
+
+```bash
+# Run tests if included
+mvn test  # For Maven projects
+# or follow your specific testing framework
+```
+
+### Manual Testing
+
+1. Test all workflow scenarios
+2. Verify form validations
+3. Check user permissions and access controls
+4. Test mobile responsiveness
+
+## Deployment
+
+### Production Deployment
+
+1. **Database**: Set up production database
+2. **Server**: Configure production Joget server
+3. **Security**: Enable HTTPS and security configurations
+4. **Backup**: Implement regular backup procedures
+
+### Cloud Deployment
+
+Consider using Joget DX On-Demand as an application Platform as a Service (aPaaS) for cloud deployment.
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Support & Documentation
+
+- [Joget Official Documentation](https://dev.joget.org/)
+- [Joget Knowledge Base](https://kb.joget.org/)
+- [Joget Community Forum](https://community.joget.org/)
+- [Video Tutorials](https://www.joget.org/tutorials/)
+
+## Authors
+
+- **rv1304** - *Initial work* - [rv1304](https://github.com/rv1304)
+
+## Acknowledgments
+
+- Joget team for the excellent low-code platform
+- Community contributors and plugin developers
+- Open source libraries and frameworks used
+
+## Version History
+
+- **v1.0** - Initial release
+  - Basic workflow implementation
+  - Core forms and data management
+  - User interface setup
+
+---
+
+*Built with ❤️ using Joget Low-Code Platform*
